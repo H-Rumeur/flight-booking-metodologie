@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mes réservations</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="reservations-container">
+    <h1>Mes réservations</h1>
+    <% if(reservations.length === 0){ %>
+      <p>Vous n'avez pas encore réservé de vol.</p>
+    <% } else { %>
+      <table class="styled-table">
+        <tr>
+          <th>Numéro</th>
+          <th>Départ</th>
+          <th>Arrivée</th>
+          <th>Heure départ</th>
+          <th>Heure arrivée</th>
+          <th>Annuler</th>
+        </tr>
+
+        <% reservations.forEach(r => { %>
+        <tr>
+          <td><%= r.flights_number %></td>
+          <td><%= r.departure %></td>
+          <td><%= r.arrival %></td>
+          <td><%= r.departure_time %></td>
+          <td><%= r.arrival_time %></td>
+          <td>
+            <form action="/reservations/delete/<%= r.id %>" method="POST">
+              <button type="submit" class="btn btn-danger">🗑️ Annuler</button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+      </table>
+    <% } %>
+
+    <br>
+    <a href="/dashboard">← Retour au dashboard</a>
+  </main>
+</body>
+</html>

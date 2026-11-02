@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Ajouter un vol</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Ajouter un nouveau vol</h1>
+    <p>Connecté en tant que : <%= user.username %> (rôle : <%= user.role %>)</p>
+
+    <form action="/flights/add" method="POST">
+      <label>Numéro de vol :</label>
+      <input type="text" name="flight_number" required>
+
+      <label>Départ :</label>
+      <input type="text" name="departure" required>
+
+      <label>Arrivée :</label>
+      <input type="text" name="arrival" required>
+
+      <label>Date/Heure départ :</label>
+      <input type="datetime-local" name="departure_time" required>
+
+      <label>Date/Heure arrivée :</label>
+      <input type="datetime-local" name="arrival_time" required>
+
+      <button type="submit" class="btn btn-success">Ajouter le vol</button>
+    </form>
+
+    <br>
+    <a href="/flights">← Retour à la liste des vols</a>
+  </main>
+</body>
+</html>

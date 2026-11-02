@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Bonjour <%= user.username %> !</h1>
+    <p>Rôle : <%= user.role %></p>
+
+    <% if(user.role === 'admin') { %>
+      <h2>Actions administrateur</h2>
+      <a href="/flights/add" class="btn btn-success">Ajouter un vol</a>
+      <a href="/admin" class="btn btn-primary">Page Admin</a>
+    <% } else { %>
+      <h2>Actions client</h2>
+      <a href="/flights" class="btn btn-primary">Voir les vols</a>
+      <a href="/my-reservations" class="btn btn-warning">Mes réservations</a>
+    <% } %>
+
+    <br><br>
+    <a href="/logout" class="btn btn-danger">Se déconnecter</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscription</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Inscription</h1>
+
+    <% if (error) { %>
+      <div class="error-box"><%= error %></div>
+    <% } %>
+
+    <form action="/register" method="POST">
+      <label>Nom d'utilisateur :</label>
+      <input type="email" name="username" required>
+
+      <label>Mot de passe :</label>
+      <input type="password" name="password" required>
+
+      <label>Rôle :</label>
+      <select name="role">
+        <option value="client">Client</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <button type="submit" class="btn btn-primary">S'inscrire</button>
+    </form>
+
+    <p>Déjà un compte ? <a href="/login">Se connecter</a></p>
+  </main>
+</body>
+</html>

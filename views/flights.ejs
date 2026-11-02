@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Liste des vols</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>✈️ Liste des vols</h1>
+
+    <input type="text" id="searchInput" placeholder="Rechercher un vol...">
+    <button id="sortDeparture">Trier par départ</button>
+    <button id="sortArrival">Trier par arrivée</button>
+
+    <% if (user.role === 'admin') { %>
+      <a href="/flights/add" class="btn btn-success">Ajouter un vol</a>
+    <% } %>
+
+    <table class="styled-table" id="flightTable">
+      <tr>
+        <th>Numéro</th>
+        <th>Départ</th>
+        <th>Arrivée</th>
+        <th>Heure départ</th>
+        <th>Heure arrivée</th>
+        <% if (user.role === 'admin') { %><th>Actions</th><% } else { %><th>Réserver</th><% } %>
+      </tr>
+
+      <% flights.forEach(flight => { %>
+      <tr>
+        <td><%= flight.flights_number %></td>
+        <td><%= flight.departure %></td>
+        <td><%= flight.arrival %></td>
+        <td><%= flight.departure_time %></td>
+        <td><%= flight.arrival_time %></td>
+
+        <% if (user.role === 'admin') { %>
+        <td>
+          <a href="/flights/edit/<%= flight.id %>" class="btn btn-warning">✏️ Modifier</a>
+          <form action="/flights/delete/<%= flight.id %>" method="POST" style="display:inline">
+            <button type="submit" class="btn btn-danger">🗑️ Supprimer</button>
+          </form>
+        </td>
+        <% } else { %>
+        <td>
+          <form action="/flights/reserve/<%= flight.id %>" method="POST">
+            <button type="submit" class="reserve-btn">🎟️ Réserver</button>
+          </form>
+        </td>
+        <% } %>
+      </tr>
+      <% }); %>
+    </table>
+
+    <br>
+    <a href="/dashboard">← Retour au dashboard</a>
+  </main>
+
+  <script src="/js/flight.js"></script>
+</body>
+</html>
