@@ -1,27 +1,103 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Dashboard</title>
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-  <main class="container">
-    <h1>Bonjour <%= user.username %> !</h1>
-    <p>Rôle : <%= user.role %></p>
+<%- include('partials/head', { pageTitle: 'Tableau de bord' }) %>
+<%- include('partials/navbar') %>
+<%- include('partials/flash') %>
 
-    <% if(user.role === 'admin') { %>
-      <h2>Actions administrateur</h2>
-      <a href="/flights/add" class="btn btn-success">Ajouter un vol</a>
-      <a href="/admin" class="btn btn-primary">Page Admin</a>
-    <% } else { %>
-      <h2>Actions client</h2>
+<main class="page-main">
+  <div class="page-header">
+    <div>
+      <span class="page-eyebrow">Espace personnel</span>
+      <h1 class="page-title">Bonjour, <%= user.username %></h1>
+      <p class="page-subtitle">
+        Connecté en tant que <strong><%= user.role === 'admin' ? 'Administrateur' : 'Passager' %></strong>.
+      </p>
+    </div>
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
       <a href="/flights" class="btn btn-primary">Voir les vols</a>
-      <a href="/my-reservations" class="btn btn-warning">Mes réservations</a>
-    <% } %>
+      <% if (user.role === 'admin') { %>
+        <a href="/flights/add" class="btn btn-success">+ Ajouter un vol</a>
+      <% } %>
+    </div>
+  </div>
 
-    <br><br>
-    <a href="/logout" class="btn btn-danger">Se déconnecter</a>
-  </main>
-</body>
-</html>
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Vols disponibles</span>
+      <span class="kpi-value"><%= stats.totalFlights %></span>
+      <span class="kpi-meta">Catalogue actif</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-label">Mes réservations</span>
+      <span class="kpi-value"><%= stats.myReservationsCount %></span>
+      <span class="kpi-meta">Billets enregistrés</span>
+    </div>
+
+    <% if (stats.adminStats) { %>
+      <div class="kpi-card">
+        <span class="kpi-label">Utilisateurs inscrits</span>
+        <span class="kpi-value"><%= stats.adminStats.totalUsers %></span>
+        <span class="kpi-meta">Comptes actifs</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Réservations totales</span>
+        <span class="kpi-value"><%= stats.adminStats.totalReservations %></span>
+        <span class="kpi-meta">Toutes compagnies</span>
+      </div>
+    <% } %>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="card">
+      <h2 style="margin-top:0; font-size:1.15rem;">Actions rapides</h2>
+      <div class="quick-actions">
+        <a href="/flights" class="action-tile">
+          <strong>Consulter les vols</strong>
+          <span>Rechercher, comparer les horaires et réserver</span>
+        </a>
+
+        <a href="/my-reservations" class="action-tile">
+          <strong>Mes réservations</strong>
+          <span>Accéder à vos cartes d'embarquement</span>
+        </a>
+
+        <% if (user.role === 'admin') { %>
+          <a href="/flights/add" class="action-tile">
+            <strong>Planifier un vol</strong>
+            <span>Créer un nouvel itinéraire et fixer les tarifs</span>
+          </a>
+
+          <a href="/admin" class="action-tile">
+            <strong>Console d'administration</strong>
+            <span>Superviser utilisateurs et réservations</span>
+          </a>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0; font-size:1.15rem;">Prochain vol réservé</h2>
+      <% if (nextFlight) { %>
+        <div class="pass-route" style="margin: 1rem 0;">
+          <span class="pass-airport"><%= nextFlight.departure %></span>
+          <span class="pass-route-line">✈</span>
+          <span class="pass-airport"><%= nextFlight.arrival %></span>
+        </div>
+        <p style="margin:0.25rem 0; font-weight:600;">
+          Vol <span class="flight-code"><%= nextFlight.flights_number %></span> · <%= nextFlight.airline %>
+        </p>
+        <p style="margin:0.25rem 0 1rem; color:var(--slate-500); font-size:0.9rem;">
+          Départ : <%= format.formatDateTime(nextFlight.departure_time) %>
+        </p>
+        <a href="/my-reservations" class="btn btn-secondary btn-sm">Voir mes billets</a>
+      <% } else { %>
+        <p style="color:var(--slate-500); margin-bottom:1.15rem;">
+          Vous n'avez aucune réservation en cours.
+        </p>
+        <a href="/flights" class="btn btn-primary btn-sm">Réserver un vol</a>
+      <% } %>
+    </section>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

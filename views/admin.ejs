@@ -1,0 +1,100 @@
+<%- include('partials/head', { pageTitle: 'Administration' }) %>
+<%- include('partials/navbar') %>
+<%- include('partials/flash') %>
+
+<main class="page-main">
+  <div class="page-header">
+    <div>
+      <span class="page-eyebrow">Console d'administration</span>
+      <h1 class="page-title">Supervision SkyGate</h1>
+      <p class="page-subtitle">Vue globale des opérations, réservations et comptes utilisateurs.</p>
+    </div>
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+      <a href="/flights" class="btn btn-secondary">Gérer les vols</a>
+      <a href="/flights/add" class="btn btn-success">+ Ajouter un vol</a>
+    </div>
+  </div>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Vols programmés</span>
+      <span class="kpi-value"><%= kpis.totalFlights %></span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Réservations enregistrées</span>
+      <span class="kpi-value"><%= kpis.totalReservations %></span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Utilisateurs inscrits</span>
+      <span class="kpi-value"><%= kpis.totalUsers %></span>
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="table-card">
+      <div style="padding:1.25rem 1.35rem; border-bottom:1px solid var(--slate-200);">
+        <h2 style="margin:0; font-size:1.1rem;">Dernières réservations</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Réf.</th>
+              <th>Passager</th>
+              <th>Vol</th>
+              <th>Trajet</th>
+              <th>Tarif</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (recentReservations.length === 0) { %>
+              <tr>
+                <td colspan="5" style="text-align:center; color:var(--slate-500);">Aucune réservation enregistrée.</td>
+              </tr>
+            <% } else { %>
+              <% recentReservations.forEach((item) => { %>
+                <tr>
+                  <td class="mono">#<%= item.id %></td>
+                  <td><%= item.username %></td>
+                  <td><span class="flight-code"><%= item.flights_number %></span></td>
+                  <td><%= item.departure %> &rarr; <%= item.arrival %></td>
+                  <td><strong><%= format.formatPrice(item.price) %></strong></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div style="padding:1.25rem 1.35rem; border-bottom:1px solid var(--slate-200);">
+        <h2 style="margin:0; font-size:1.1rem;">Comptes utilisateurs</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Rôle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% users.forEach((u) => { %>
+              <tr>
+                <td><%= u.username %></td>
+                <td>
+                  <span class="badge <%= u.role === 'admin' ? 'badge-warning' : 'badge-info' %>">
+                    <%= u.role %>
+                  </span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

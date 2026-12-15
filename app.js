@@ -1,127 +1,118 @@
 require('dotenv').config();
-//importiamo il modulo Express
-const express = require('express');
-const passport = require('passport');
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
-const db = require('./db/database');
 const path = require('path');
+const express = require('express');
 const session = require('express-session');
 const SQLiteStore = require('connect-sqlite3')(session);
+const passport = require('passport');
 
-// import des routes
-const userRoutes = require('./routes/user')
-const flightRoutes = require('./routes/flight');
+const { defaultDb } = require('./db/database');
+const { createUserModel } = require('./models/userModel');
+const { createFlightModel } = require('./models/flightModel');
+const { createReservationModel } = require('./models/reservationModel');
+const { configurePassport } = require('./config/passport');
+const { csrfProtection } = require('./middlewares/csrf');
+const { createLocalsMiddleware } = require('./middlewares/locals');
 
-// On crée notre application Express
-const app = express();
-const PORT = 3000;
+const { createIndexRouter } = require('./routes/index');
+const { createAuthRouter } = require('./routes/auth');
+const { createFlightsRouter } = require('./routes/flights');
+const { createReservationsRouter } = require('./routes/reservations');
+const { createAdminRouter } = require('./routes/admin');
 
+function createApp(options = {}) {
+  const db = options.db || defaultDb;
+  const userModel = createUserModel(db);
+  const flightModel = createFlightModel(db);
+  const reservationModel = createReservationModel(db);
 
+  const app = express();
 
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+  app.disable('x-powered-by');
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
 
-// gestion des sessions avec sqlite
-app.use(session({
-    store: new SQLiteStore({db: 'sessions.sqlite', dir: './db'}), // ou sont stockées les données
-    secret: 'uneClefSecretPourSession', // clé secrète pour sécuriser les sessions
-    resave: false,// ne pas réécrire la session si elle n'a pas changée 
-    saveUninitialized: false, // ne pas créer de session vide 
-    cookie: {maxAge: 1000*60*60} // durée de vie d'une session 1h
-}));
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
 
-// initialisation de passport
-app.use(passport.initialize());
-app.use(passport.session());
+  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json());
+  app.use(express.static(path.join(__dirname, 'public')));
 
+  const sessionSecret = process.env.SESSION_SECRET || 'dev-only-fallback-secret-change-in-env';
+  const sessionConfig = {
+    secret: options.sessionSecret || sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 1000 * 60 * 60 * 4,
+    },
+  };
 
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-
-// Servir les fichiers statiques (CSS, images)
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Route principale : quand on va sur '/', on renvoie un message
-app.get('/',(req,res)=>{
-    res.render('index');
-});
-
-passport.use(new GoogleStrategy({
-  clientID: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-  callbackURL: 'http://localhost:3000/auth/google/callback'
-},
-function (accessToken, refreshToken, profile, done) {
-  const email = profile.emails[0].value;
-
-  db.get('SELECT * FROM users WHERE username = ?', [email], (err, user) => {
-    if (err) return done(err);
-
-    if (user) {
-      return done(null, user);
-    } else {
-      // Crée un nouvel utilisateur
-      const sql = 'INSERT INTO users (username, role) VALUES (?, ?)';
-      db.run(sql, [email, 'client'], function (err) {
-        if (err) return done(err);
-
-        db.get('SELECT * FROM users WHERE id = ?', [this.lastID], (err, newUser) => {
-          if (err) return done(err);
-          return done(null, newUser);
-        });
-      });
+  if (options.sessionStore !== undefined) {
+    if (options.sessionStore) {
+      sessionConfig.store = options.sessionStore;
     }
-  });
-}));
-
-passport.serializeUser((user, done) => {
-  done(null, user.id);
-});
-
-passport.deserializeUser((id, done) => {
-  db.get('SELECT * FROM users WHERE id = ?', [id], (err, user) => done(err, user));
-
-});
-
-// Démarrer l'auth Google
-app.get('/auth/google', passport.authenticate('google', { scope: ['email', 'profile'] }));
-
-// Callback après authentification
-app.get('/auth/google/callback',
-  passport.authenticate('google', { failureRedirect: '/login' }),
-  (req, res) => {
-
-    const user = req.user;
-
-    // sauvegarder la session manuellement
-    req.session.user = {
-        id: user.id,
-        username:user.username,
-        role: user.role
-    };
-
-    console.log(`connexion google réussie`)
-    res.redirect('/dashboard');
+  } else {
+    sessionConfig.store = new SQLiteStore({ db: 'sessions.sqlite', dir: path.join(__dirname, 'db') });
   }
-);
 
+  app.use(session(sessionConfig));
 
-// Déconnexion
-app.get('/logout', (req, res) => {
-  req.logout(() => {
-    req.session.destroy();
-    res.redirect('/');
+  const googleAuthEnabled = configurePassport(passport, userModel);
+  app.use(passport.initialize());
+  app.use(passport.session());
+
+  app.use(createLocalsMiddleware({ googleAuthEnabled }));
+  app.use(csrfProtection);
+
+  app.use('/', createIndexRouter({ flightModel, reservationModel, userModel }));
+  app.use('/', createAuthRouter({ userModel, googleAuthEnabled }));
+  app.use('/', createFlightsRouter({ flightModel }));
+  app.use('/', createReservationsRouter({ flightModel, reservationModel }));
+  app.use('/', createAdminRouter({ userModel, flightModel, reservationModel }));
+
+  app.use((req, res) => {
+    res.status(404).render('error', {
+      statusCode: 404,
+      title: 'Page introuvable',
+      message: "La page que vous recherchez n'existe pas ou a été déplacée.",
+    });
   });
-});
 
+  app.use((err, req, res, next) => {
+    if (process.env.NODE_ENV !== 'test') {
+      console.error(err);
+    }
+    res.status(err.status || 500).render('error', {
+      statusCode: err.status || 500,
+      title: 'Erreur interne',
+      message: 'Une erreur inattendue est survenue. Veuillez réessayer.',
+    });
+  });
 
+  return { app, db };
+}
 
-app.use('/', userRoutes)
-app.use('/', flightRoutes);
+if (require.main === module) {
+  const PORT = Number(process.env.PORT) || 3000;
+  const { app, db } = createApp();
+  db.ready
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`SkyGate Portal running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to initialize database:', err);
+      process.exit(1);
+    });
+}
 
-// On démarre le serveur
-app.listen(PORT,()=>{
-console.log(`server avviato su http://localhost:${PORT}`);
-});
-
-
+module.exports = { createApp };

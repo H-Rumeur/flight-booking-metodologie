@@ -1,35 +1,71 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Inscription</title>
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-  <main class="container">
-    <h1>Inscription</h1>
+<%- include('partials/head', { pageTitle: 'Inscription' }) %>
+<%- include('partials/navbar') %>
+<%- include('partials/flash') %>
+
+<main class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Créer un compte</h1>
+      <p>Réservez vos prochains vols en quelques secondes</p>
+    </div>
 
     <% if (error) { %>
-      <div class="error-box"><%= error %></div>
+      <div class="alert alert-error" role="alert"><%= error %></div>
     <% } %>
 
-    <form action="/register" method="POST">
-      <label>Nom d'utilisateur :</label>
-      <input type="email" name="username" required>
+    <form action="/register" method="POST" class="form-stack">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
-      <label>Mot de passe :</label>
-      <input type="password" name="password" required>
+      <div class="form-group">
+        <label class="form-label" for="regEmail">Adresse email</label>
+        <input
+          id="regEmail"
+          class="form-control"
+          type="email"
+          name="username"
+          value="<%= formData && formData.username ? formData.username : '' %>"
+          placeholder="nom@exemple.com"
+          autocomplete="email"
+          required
+        >
+      </div>
 
-      <label>Rôle :</label>
-      <select name="role">
-        <option value="client">Client</option>
-        <option value="admin">Admin</option>
-      </select>
+      <div class="form-group">
+        <label class="form-label" for="regPassword">Mot de passe</label>
+        <input
+          id="regPassword"
+          class="form-control"
+          type="password"
+          name="password"
+          minlength="8"
+          placeholder="Minimum 8 caractères"
+          autocomplete="new-password"
+          required
+        >
+        <span class="form-hint">Au moins 8 caractères pour sécuriser votre compte.</span>
+      </div>
 
-      <button type="submit" class="btn btn-primary">S'inscrire</button>
+      <div class="form-group">
+        <label class="form-label" for="regConfirm">Confirmer le mot de passe</label>
+        <input
+          id="regConfirm"
+          class="form-control"
+          type="password"
+          name="confirmPassword"
+          minlength="8"
+          placeholder="Répétez votre mot de passe"
+          autocomplete="new-password"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
     </form>
 
-    <p>Déjà un compte ? <a href="/login">Se connecter</a></p>
-  </main>
-</body>
-</html>
+    <p class="auth-footer">
+      Déjà inscrit ? <a href="/login">Se connecter</a>
+    </p>
+  </div>
+</main>
+
+<%- include('partials/footer') %>

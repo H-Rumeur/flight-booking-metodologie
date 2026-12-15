@@ -1,62 +1,137 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Liste des vols</title>
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-  <main class="container">
-    <h1>✈️ Liste des vols</h1>
+<%- include('partials/head', { pageTitle: 'Catalogue des vols' }) %>
+<%- include('partials/navbar') %>
+<%- include('partials/flash') %>
 
-    <input type="text" id="searchInput" placeholder="Rechercher un vol...">
-    <button id="sortDeparture">Trier par départ</button>
-    <button id="sortArrival">Trier par arrivée</button>
+<main class="page-main">
+  <div class="page-header">
+    <div>
+      <span class="page-eyebrow">Programme des vols</span>
+      <h1 class="page-title">Vols disponibles</h1>
+      <p class="page-subtitle" id="flightsCount">
+        <%= flights.length %> vol<%= flights.length > 1 ? 's' : '' %> affiché<%= flights.length > 1 ? 's' : '' %>
+      </p>
+    </div>
 
     <% if (user.role === 'admin') { %>
-      <a href="/flights/add" class="btn btn-success">Ajouter un vol</a>
+      <a href="/flights/add" class="btn btn-success">+ Ajouter un vol</a>
     <% } %>
+  </div>
 
-    <table class="styled-table" id="flightTable">
-      <tr>
-        <th>Numéro</th>
-        <th>Départ</th>
-        <th>Arrivée</th>
-        <th>Heure départ</th>
-        <th>Heure arrivée</th>
-        <% if (user.role === 'admin') { %><th>Actions</th><% } else { %><th>Réserver</th><% } %>
-      </tr>
+  <div class="toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="search"
+        id="searchInput"
+        class="form-control"
+        placeholder="Rechercher par numéro, ville, compagnie..."
+      >
+    </div>
 
-      <% flights.forEach(flight => { %>
-      <tr>
-        <td><%= flight.flights_number %></td>
-        <td><%= flight.departure %></td>
-        <td><%= flight.arrival %></td>
-        <td><%= flight.departure_time %></td>
-        <td><%= flight.arrival_time %></td>
+    <div class="sort-controls">
+      <button type="button" id="sortDeparture" class="btn btn-secondary btn-sm">Trier par départ</button>
+      <button type="button" id="sortArrival" class="btn btn-secondary btn-sm">Trier par arrivée</button>
+      <button type="button" id="sortPrice" class="btn btn-secondary btn-sm">Trier par tarif</button>
+    </div>
+  </div>
 
-        <% if (user.role === 'admin') { %>
-        <td>
-          <a href="/flights/edit/<%= flight.id %>" class="btn btn-warning">✏️ Modifier</a>
-          <form action="/flights/delete/<%= flight.id %>" method="POST" style="display:inline">
-            <button type="submit" class="btn btn-danger">🗑️ Supprimer</button>
-          </form>
-        </td>
-        <% } else { %>
-        <td>
-          <form action="/flights/reserve/<%= flight.id %>" method="POST">
-            <button type="submit" class="reserve-btn">🎟️ Réserver</button>
-          </form>
-        </td>
-        <% } %>
-      </tr>
-      <% }); %>
-    </table>
+  <% if (flights.length === 0) { %>
+    <div class="empty-state">
+      <h3>Aucun vol disponible</h3>
+      <p>Aucun trajet n'est encore programmé dans la base de données.</p>
+      <% if (user.role === 'admin') { %>
+        <a href="/flights/add" class="btn btn-primary">Créer le premier vol</a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="data-table" id="flightTable">
+          <thead>
+            <tr>
+              <th>Vol</th>
+              <th>Itinéraire</th>
+              <th>Départ</th>
+              <th>Arrivée</th>
+              <th>Durée</th>
+              <th>Places</th>
+              <th>Tarif</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% flights.forEach((flight) => {
+              const seatsRemaining = Math.max(0, (flight.seats || 120) - (flight.reserved_count || 0));
+              const isFull = seatsRemaining === 0;
+              const isCancelled = flight.status === 'Annulé';
+            %>
+              <tr
+                data-flight-row
+                data-departure="<%= flight.departure_time %>"
+                data-arrival="<%= flight.arrival_time %>"
+                data-price="<%= flight.price %>"
+                data-search="<%= `${flight.flights_number} ${flight.airline} ${flight.departure} ${flight.arrival} ${flight.status}` %>"
+              >
+                <td>
+                  <span class="flight-code"><%= flight.flights_number %></span>
+                  <div style="font-size:0.8rem; color:var(--slate-500); margin-top:0.2rem;"><%= flight.airline %></div>
+                </td>
+                <td>
+                  <span class="route-inline">
+                    <span><%= flight.departure %></span>
+                    <span class="route-arrow">&rarr;</span>
+                    <span><%= flight.arrival %></span>
+                  </span>
+                </td>
+                <td><%= format.formatDateTime(flight.departure_time) %></td>
+                <td><%= format.formatDateTime(flight.arrival_time) %></td>
+                <td class="mono"><%= format.formatDuration(flight.departure_time, flight.arrival_time) %></td>
+                <td>
+                  <span class="badge <%= isFull ? 'badge-danger' : 'badge-neutral' %>">
+                    <%= seatsRemaining %> / <%= flight.seats %>
+                  </span>
+                </td>
+                <td><strong><%= format.formatPrice(flight.price) %></strong></td>
+                <td>
+                  <span class="badge <%= format.statusBadgeClass(flight.status) %>"><%= flight.status %></span>
+                </td>
+                <td>
+                  <div class="actions-cell">
+                    <% if (user.role === 'admin') { %>
+                      <a href="/flights/edit/<%= flight.id %>" class="btn btn-warning btn-sm">Modifier</a>
+                      <form
+                        action="/flights/delete/<%= flight.id %>"
+                        method="POST"
+                        class="inline-form"
+                        data-confirm="Supprimer définitivement le vol <%= flight.flights_number %> et ses réservations ?"
+                      >
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                      </form>
+                    <% } else if (flight.is_reserved_by_user) { %>
+                      <a href="/my-reservations" class="btn btn-secondary btn-sm">Déjà réservé</a>
+                    <% } else if (isCancelled || isFull) { %>
+                      <button type="button" class="btn btn-secondary btn-sm is-disabled" disabled>
+                        <%= isCancelled ? 'Annulé' : 'Complet' %>
+                      </button>
+                    <% } else { %>
+                      <form action="/flights/reserve/<%= flight.id %>" method="POST" class="inline-form">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-success btn-sm">Réserver</button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</main>
 
-    <br>
-    <a href="/dashboard">← Retour au dashboard</a>
-  </main>
-
-  <script src="/js/flight.js"></script>
-</body>
-</html>
+<%- include('partials/footer') %>

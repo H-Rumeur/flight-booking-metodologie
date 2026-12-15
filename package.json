@@ -1,25 +1,24 @@
 {
   "name": "progetto_metodologie",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Portail professionnel de gestion de vols et réservations aéroportuaires",
+  "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "test": "node --test tests/*.test.js"
   },
-  "keywords": [],
+  "keywords": ["express", "sqlite", "ejs", "airport", "reservations"],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "body-parser": "^2.2.0",
     "connect-sqlite3": "^0.9.16",
     "dotenv": "^17.2.2",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
     "express-session": "^1.18.2",
     "passport": "^0.7.0",
-    "passport-facebook": "^3.0.0",
     "passport-google-oauth20": "^2.0.0",
     "sqlite3": "^5.1.7"
   }

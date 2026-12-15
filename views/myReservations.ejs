@@ -1,45 +1,86 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Mes réservations</title>
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-  <main class="reservations-container">
-    <h1>Mes réservations</h1>
-    <% if(reservations.length === 0){ %>
-      <p>Vous n'avez pas encore réservé de vol.</p>
-    <% } else { %>
-      <table class="styled-table">
-        <tr>
-          <th>Numéro</th>
-          <th>Départ</th>
-          <th>Arrivée</th>
-          <th>Heure départ</th>
-          <th>Heure arrivée</th>
-          <th>Annuler</th>
-        </tr>
+<%- include('partials/head', { pageTitle: 'Mes réservations' }) %>
+<%- include('partials/navbar') %>
+<%- include('partials/flash') %>
 
-        <% reservations.forEach(r => { %>
-        <tr>
-          <td><%= r.flights_number %></td>
-          <td><%= r.departure %></td>
-          <td><%= r.arrival %></td>
-          <td><%= r.departure_time %></td>
-          <td><%= r.arrival_time %></td>
-          <td>
-            <form action="/reservations/delete/<%= r.id %>" method="POST">
-              <button type="submit" class="btn btn-danger">🗑️ Annuler</button>
+<main class="page-main">
+  <div class="page-header">
+    <div>
+      <span class="page-eyebrow">Mes billets</span>
+      <h1 class="page-title">Mes réservations</h1>
+      <p class="page-subtitle">
+        <%= reservations.length %> réservation<%= reservations.length > 1 ? 's' : '' %> confirmée<%= reservations.length > 1 ? 's' : '' %>
+      </p>
+    </div>
+    <a href="/flights" class="btn btn-primary">Réserver un autre vol</a>
+  </div>
+
+  <% if (reservations.length === 0) { %>
+    <div class="empty-state">
+      <h3>Aucune réservation pour le moment</h3>
+      <p>Parcourez le catalogue des vols pour réserver votre prochain trajet.</p>
+      <a href="/flights" class="btn btn-primary">Explorer les vols</a>
+    </div>
+  <% } else { %>
+    <div class="passes-grid">
+      <% reservations.forEach((r) => { %>
+        <article class="boarding-pass">
+          <div class="pass-header">
+            <div>
+              <div style="font-weight:800; font-size:1.05rem;">Vol <%= r.flights_number %></div>
+              <div class="pass-airline"><%= r.airline %></div>
+            </div>
+            <span class="badge <%= format.statusBadgeClass(r.status) %>"><%= r.status %></span>
+          </div>
+
+          <div class="pass-body">
+            <div class="pass-route">
+              <div>
+                <div class="pass-airport"><%= r.departure %></div>
+                <div style="font-size:0.84rem; color:var(--slate-500);"><%= format.formatTimeOnly(r.departure_time) %></div>
+              </div>
+              <div class="pass-route-line">✈</div>
+              <div style="text-align:right;">
+                <div class="pass-airport"><%= r.arrival %></div>
+                <div style="font-size:0.84rem; color:var(--slate-500);"><%= format.formatTimeOnly(r.arrival_time) %></div>
+              </div>
+            </div>
+
+            <div class="pass-meta-grid">
+              <div>
+                <span class="pass-meta-label">Départ</span>
+                <strong><%= format.formatDateShort(r.departure_time) %></strong>
+              </div>
+              <div>
+                <span class="pass-meta-label">Durée</span>
+                <strong class="mono"><%= format.formatDuration(r.departure_time, r.arrival_time) %></strong>
+              </div>
+              <div>
+                <span class="pass-meta-label">Passager</span>
+                <strong style="word-break:break-all;"><%= user.username %></strong>
+              </div>
+              <div>
+                <span class="pass-meta-label">Tarif</span>
+                <strong><%= format.formatPrice(r.price) %></strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="pass-footer">
+            <span class="mono" style="font-size:0.82rem; color:var(--slate-500);">REF #RES-<%= String(r.id).padStart(4, '0') %></span>
+            <form
+              action="/reservations/delete/<%= r.id %>"
+              method="POST"
+              class="inline-form"
+              data-confirm="Annuler votre réservation pour le vol <%= r.flights_number %> ?"
+            >
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn-danger btn-sm">Annuler le billet</button>
             </form>
-          </td>
-        </tr>
-        <% }) %>
-      </table>
-    <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
 
-    <br>
-    <a href="/dashboard">← Retour au dashboard</a>
-  </main>
-</body>
-</html>
+<%- include('partials/footer') %>

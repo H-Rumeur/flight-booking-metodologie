@@ -1,36 +1,85 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Modifier un vol</title>
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-  <main class="container">
-    <h1>Modifier le vol <%= flight.flights_number %></h1>
-    <p>Connecté en tant que : <%= user.username %> (rôle : <%= user.role %>)</p>
+<%- include('partials/head', { pageTitle: 'Modifier le vol ' + flight.flights_number }) %>
+<%- include('partials/navbar') %>
+<%- include('partials/flash') %>
 
-    <form action="/flights/edit/<%= flight.id %>" method="POST">
-      <label>Numéro de vol :</label>
-      <input type="text" name="flight_number" value="<%= flight.flights_number %>" required>
+<main class="page-main">
+  <div class="page-header">
+    <div>
+      <span class="page-eyebrow">Administration · Vols</span>
+      <h1 class="page-title">Modifier le vol <%= flight.flights_number %></h1>
+    </div>
+    <a href="/flights" class="btn btn-secondary">← Retour aux vols</a>
+  </div>
 
-      <label>Départ :</label>
-      <input type="text" name="departure" value="<%= flight.departure %>" required>
+  <div class="card" style="max-width:760px;">
+    <% if (errors && errors.length > 0) { %>
+      <div class="alert alert-error" role="alert">
+        <ul class="alert-list">
+          <% errors.forEach((err) => { %>
+            <li><%= err %></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
 
-      <label>Arrivée :</label>
-      <input type="text" name="arrival" value="<%= flight.arrival %>" required>
+    <form action="/flights/edit/<%= flight.id %>" method="POST" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
-      <label>Date/Heure départ :</label>
-      <input type="datetime-local" name="departure_time" value="<%= flight.departure_time %>" required>
+      <div class="form-group">
+        <label class="form-label" for="flight_number">Numéro de vol</label>
+        <input id="flight_number" class="form-control" type="text" name="flight_number" value="<%= flight.flights_number %>" required>
+      </div>
 
-      <label>Date/Heure arrivée :</label>
-      <input type="datetime-local" name="arrival_time" value="<%= flight.arrival_time %>" required>
+      <div class="form-group">
+        <label class="form-label" for="airline">Compagnie aérienne</label>
+        <input id="airline" class="form-control" type="text" name="airline" value="<%= flight.airline || 'SkyGate Air' %>" required>
+      </div>
 
-      <button type="submit" class="btn btn-warning">Enregistrer</button>
+      <div class="form-group">
+        <label class="form-label" for="departure">Départ</label>
+        <input id="departure" class="form-control" type="text" name="departure" value="<%= flight.departure %>" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="arrival">Arrivée</label>
+        <input id="arrival" class="form-control" type="text" name="arrival" value="<%= flight.arrival %>" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="departure_time">Date et heure de départ</label>
+        <input id="departure_time" class="form-control" type="datetime-local" name="departure_time" value="<%= flight.departure_time %>" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="arrival_time">Date et heure d'arrivée</label>
+        <input id="arrival_time" class="form-control" type="datetime-local" name="arrival_time" value="<%= flight.arrival_time %>" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="price">Tarif (€)</label>
+        <input id="price" class="form-control" type="number" name="price" min="1" step="1" value="<%= flight.price || 199 %>" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="seats">Nombre de places</label>
+        <input id="seats" class="form-control" type="number" name="seats" min="1" max="1000" value="<%= flight.seats || 120 %>" required>
+      </div>
+
+      <div class="form-group is-full">
+        <label class="form-label" for="status">Statut du vol</label>
+        <select id="status" class="form-control" name="status">
+          <% statuses.forEach((st) => { %>
+            <option value="<%= st %>" <%= flight.status === st ? 'selected' : '' %>><%= st %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group is-full form-actions">
+        <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+        <a href="/flights" class="btn btn-secondary">Annuler</a>
+      </div>
     </form>
+  </div>
+</main>
 
-    <br>
-    <a href="/flights">← Retour à la liste des vols</a>
-  </main>
-</body>
-</html>
+<%- include('partials/footer') %>
